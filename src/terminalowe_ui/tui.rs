@@ -212,9 +212,10 @@ impl App {
             .collect();
         // Podział messages_area na dwa pola
         let bottom_split = Layout::horizontal([
-            Constraint::Percentage(10),
+            Constraint::Percentage(40),
             Constraint::Fill(1),
         ]);
+
         let [left_bottom, right_bottom] = bottom_split.areas(messages_area);
 
         // Lewy nowy panel
