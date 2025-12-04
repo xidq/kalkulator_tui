@@ -7,7 +7,7 @@ use ratatui::{
     widgets::{Block, List, ListItem, Paragraph},
     DefaultTerminal, Frame,
 };
-use tui_framework_experiment::{Button, StackContainer};
+// use tui_framework_experiment::{Button, StackContainer};
 use crate::matematyka::mata::*;
 
 /// App holds the state of the application
@@ -49,8 +49,8 @@ impl App {
 
     fn enter_char(&mut self, new_char: char) {
         let blocked: Vec<char> = ('a'..='z')
-            .filter(|&c| !matches!(c, 'e' | 's' | 'r' | 'q' | 't' | 'p' | 'i'))
-            .chain(('A'..='Z').filter(|&c| !matches!(c, 'E' | 'S' | 'R' | 'Q' | 'T' | 'P' | 'I')))
+            .filter(|&c| !matches!(c, 'e' | 's' | 'r' | 'q' | 't' | 'p' | 'i' | 'h'))
+            .chain(('A'..='Z').filter(|&c| !matches!(c, 'E' | 'S' | 'R' | 'Q' | 'T' | 'P' | 'I' | 'H')))
             .collect();
 
         if blocked.contains(&new_char) {
@@ -219,7 +219,17 @@ impl App {
         let [left_bottom, right_bottom] = bottom_split.areas(messages_area);
 
         // Lewy nowy panel
-        let left_panel = Paragraph::new("+  - Dodawanie\n-  - Odejmowanie\n*  - Mnożenie\n/  - Dzielenie\n^  - potęga\n()  - Nawiasy\nsqrt(x)  - pierwiastki\npi  - pi\ne  - e")
+        let left_panel = Paragraph::new(
+            "+  - Dodawanie\
+                \n-  - Odejmowanie\
+                \n*  - Mnożenie\
+                \n/  - Dzielenie\
+                \n^  - potęga\
+                \n()  - Nawiasy\
+                \nsqrt(x)  - pierwiastki\
+                \npi  - pi\
+                \nphi  - złoty podział\
+                \ne  - e")
             .block(Block::bordered().title("Przyciski"));
         frame.render_widget(left_panel, left_bottom);
 

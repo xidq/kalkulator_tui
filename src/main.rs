@@ -2,9 +2,9 @@ mod terminalowe_ui;
 mod matematyka;
 
 use crate::terminalowe_ui::tui::App;
-use crate::matematyka::*;
+// use crate::matematyka::*;
 use color_eyre::Result;
-use ratatui::style::Stylize;
+// use ratatui::style::Stylize;
 
 
 

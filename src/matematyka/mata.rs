@@ -1,4 +1,6 @@
 use color_eyre::{eyre, Report};
+use ::f256::f256;
+use ::f256::consts::{PI,E, PHI};
 
 pub fn matematyczne_przetwarzanie(wejście: String) -> Result<String, eyre::Error> {
 
@@ -23,10 +25,13 @@ pub fn matematyczne_przetwarzanie(wejście: String) -> Result<String, eyre::Erro
         .replace(":","/")
         .replace(r"\","/")).map_err(|e| eyre::eyre!(e))?;
 
-    let nazwane = match nazwane_elementy(odosobnienie){
-        Ok(x) => x,
-        Err(why) => return Err(why),
-    };
+    // let nazwane = match nazwane_elementy(odosobnienie){
+    //     Ok(x) => x,
+    //     Err(why) => return Err(why),
+    // };
+
+    let nazwane = nazwane_elementy(odosobnienie).map_err(|e| eyre::eyre!(e))?;
+
 
     // let potęgowanie =  match reduce_pow(odosobnienie) {
     //     Ok(value) => value,
@@ -35,24 +40,16 @@ pub fn matematyczne_przetwarzanie(wejście: String) -> Result<String, eyre::Erro
     //         return Err(err);
     //     }
     // };
-    let nawiasy = match eval_parentheses(nazwane){
-        Ok(x) =>x,
-        Err(why) => { return Err(why) },
-    };
+    let nawiasy = eval_parentheses(nazwane).map_err(|e| eyre::eyre!(e))?;
 
-    let potęgowanie = match reduce_pow(nawiasy){
-        Ok(x) =>x,
-        Err(why) => return Err(why),
-    };
+    let potęgowanie = reduce_pow(nawiasy).map_err(|e| eyre::eyre!(e))?;
 
-    let mnożenie = match reduce_mul_div(potęgowanie){
-        Ok(x) =>x,
-        Err(why) => return Err(why),
-    };
-    let dodawanie = match eval_add_sub(mnożenie){
-        Ok(x) =>x,
-        Err(why) => return Err(why),
-    };
+    let mnożenie = reduce_mul_div(potęgowanie).map_err(|e| eyre::eyre!(e))?;
+
+    let dodawanie:f256 = eval_add_sub(mnożenie).map_err(|e| eyre::eyre!(e))?;
+
+    let trimmm = format!("{:.5}",dodawanie);
+
     let wyjście = wejście
         .replace(",",".")
         .replace("-"," - ")
@@ -62,9 +59,13 @@ pub fn matematyczne_przetwarzanie(wejście: String) -> Result<String, eyre::Erro
         .replace(r"\"," / ")
         .replace(":"," / ")
         .replace("pi","π")
+        .replace("phi","φ")
         .replace("sqrt","√")
-        + " = " + dodawanie.to_string().as_str();
-    Ok(wyjście)
+        + " = " + trimmm.to_string().as_str();
+
+    let wyjscie_sformatowane = wyjście;
+
+    Ok(wyjscie_sformatowane)
 
 }
 
@@ -93,6 +94,12 @@ fn tokenize(expr: String) -> Result<Vec<String>, String> {
         if c == 'e' {
             tokens.push("e".to_string());
             i += 1;
+            continue;
+        }
+
+        if i + 3 < chars.len() && chars[i..i+3].iter().collect::<String>() == "phi" {
+            tokens.push("phi".to_string());
+            i += 3;
             continue;
         }
 
@@ -213,8 +220,9 @@ fn tokenize(expr: String) -> Result<Vec<String>, String> {
 
 fn nazwane_elementy(mut xoxo: Vec<String>) -> Result<Vec<String>, Report> {
     for elem in xoxo.iter_mut() {
-        *elem = elem.replace("pi", "3.141592");
-        *elem = elem.replace("e", "2.718282");
+        *elem = elem.replace("pi", PI.to_string().as_str());
+        *elem = elem.replace("phi", PHI.to_string().as_str());
+        *elem = elem.replace("e", E.to_string().as_str());
     }
     Ok(xoxo)
 }
@@ -244,8 +252,8 @@ fn eval_parentheses(mut tokens: Vec<String>) -> Result<Vec<String>, Report> {
             let inside = tokens[pos + 2 .. end].to_vec(); // zawartość nawiasu
             let mut reduced = reduce_pow(inside)?;
             reduced = reduce_mul_div(reduced)?;
-            let value = eval_add_sub(reduced)?;
-            let result = value.sqrt();
+            let value:f256 = eval_add_sub(reduced)?;
+            let result:f256 = value.sqrt();
 
             tokens.splice(pos ..= end, [result.to_string()]);
             continue; // restart pętli
@@ -265,9 +273,9 @@ fn eval_parentheses(mut tokens: Vec<String>) -> Result<Vec<String>, Report> {
         let inside = tokens[open + 1 .. close].to_vec();
         let mut reduced = reduce_pow(inside)?;
         reduced = reduce_mul_div(reduced)?;
-        let value = eval_add_sub(reduced)?;
+        let value:f256 = eval_add_sub(reduced)?;
 
-        tokens.splice(open ..= close, [value.to_string().into()]);
+        tokens.splice(open ..= close, [value.to_string()]);
     }
 
     Ok(tokens)
@@ -300,7 +308,7 @@ fn reduce_pow(mut tokens: Vec<String>) -> Result<Vec<String>, Report> {
                 .parse()
                 .map_err(|_| Report::msg(format!("Nie można sparsować liczby: '{}'", tokens[i + 1])))?;
 
-            let result = left.powf(right);
+            let result:f256 = left.powf(right).into();
 
             tokens.splice(i - 1..=i + 1, [result.to_string()]);
             i = tokens.len();
@@ -326,12 +334,12 @@ fn reduce_mul_div(mut tokens: Vec<String>) -> Result<Vec<String>, Report> {
             }
 
             // parsowanie lewej liczby
-            let left: f64 = tokens[i - 1]
+            let left: f256 = tokens[i - 1]
                 .parse()
                 .map_err(|_| Report::msg(format!("Nie można sparsować liczby: '{}'", tokens[i - 1])))?;
 
             // parsowanie prawej liczby
-            let right: f64 = tokens[i + 1]
+            let right: f256 = tokens[i + 1]
                 .parse()
                 .map_err(|_| Report::msg(format!("Nie można sparsować liczby: '{}'", tokens[i + 1])))?;
 
@@ -354,13 +362,13 @@ fn reduce_mul_div(mut tokens: Vec<String>) -> Result<Vec<String>, Report> {
 
     Ok(tokens)
 }
-fn eval_add_sub(tokens: Vec<String>) -> Result<f64, Report> {
+fn eval_add_sub(tokens: Vec<String>) -> Result<f256, Report> {
     if tokens.is_empty() {
         return Err(Report::msg("Brak tokenów do obliczenia"));
     }
 
     // pierwszy operand
-    let mut total: f64 = tokens[0]
+    let mut total: f256 = tokens[0]
         .parse()
         .map_err(|_| Report::msg(format!("Nie można sparsować liczby: '{}'", tokens[0])))?;
 
@@ -377,7 +385,7 @@ fn eval_add_sub(tokens: Vec<String>) -> Result<f64, Report> {
             return Err(Report::msg(format!("Nieznany operator: '{}'", op)));
         }
 
-        let val: f64 = tokens[i + 1]
+        let val: f256 = tokens[i + 1]
             .parse()
             .map_err(|_| Report::msg(format!("Nie można sparsować liczby: '{}'", tokens[i + 1])))?;
 
