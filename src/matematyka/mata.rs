@@ -50,6 +50,8 @@ pub fn matematyczne_przetwarzanie(wejście: String) -> Result<String, eyre::Erro
 
     let trimmm = format!("{:.5}",dodawanie);
 
+    let czyszczenie = trimmm.trim_end_matches("0").trim_end_matches('.');
+
     let wyjście = wejście
         .replace(",",".")
         .replace("-"," - ")
@@ -61,7 +63,7 @@ pub fn matematyczne_przetwarzanie(wejście: String) -> Result<String, eyre::Erro
         .replace("pi","π")
         .replace("phi","φ")
         .replace("sqrt","√")
-        + " = " + trimmm.to_string().as_str();
+        + " = " + czyszczenie.to_string().as_str();
 
     let wyjscie_sformatowane = wyjście;
 
